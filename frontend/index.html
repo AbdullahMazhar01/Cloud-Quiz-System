@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Cloud Quiz System</title>
+</head>
+<body>
+
+<h1>Cloud Quiz System 🚀</h1>
+
+<h2>Login</h2>
+<input type="email" id="email" placeholder="Email">
+<input type="password" id="password" placeholder="Password">
+<button onclick="login()">Login</button>
+
+<hr>
+
+<h2>Public Quizzes</h2>
+<button onclick="loadQuizzes()">Load Quizzes</button>
+<ul id="quizList"></ul>
+
+<hr>
+
+<h2>Attempt Quiz</h2>
+<input type="text" id="attemptQuizId" placeholder="Quiz ID">
+<textarea id="answers" rows="6" cols="50" placeholder='Paste answers JSON here'></textarea>
+<br>
+<button onclick="attemptQuiz()">Submit Attempt</button>
+<pre id="attemptResult"></pre>
+
+<hr>
+
+<h2>Leaderboard</h2>
+<input type="text" id="leaderboardQuizId" placeholder="Quiz ID">
+<button onclick="loadLeaderboard()">Get Leaderboard</button>
+<pre id="leaderboardResult"></pre>
+
+<script>
+
+const API = "http://YOUR_EC2_PUBLIC_IP:8000";
+
+function login() {
+    fetch(`${API}/login`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        localStorage.setItem("token", data.access_token);
+        alert("Login Successful!");
+    });
+}
+
+function loadQuizzes() {
+    fetch(`${API}/public-quizzes`)
+    .then(res => res.json())
+    .then(data => {
+        const list = document.getElementById("quizList");
+        list.innerHTML = "";
+        data.public_quizzes.forEach(q => {
+            const li = document.createElement("li");
+            li.innerText = q.title + " - ID: " + q.quizId;
+            list.appendChild(li);
+        });
+    });
+}
+
+function attemptQuiz() {
+    const quizId = document.getElementById("attemptQuizId").value;
+    const answers = JSON.parse(document.getElementById("answers").value);
+
+    fetch(`${API}/attempt-quiz/${quizId}`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + localStorage.getItem("token")
+        },
+        body: JSON.stringify(answers)
+    })
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("attemptResult").innerText =
+            JSON.stringify(data, null, 2);
+    });
+}
+
+function loadLeaderboard() {
+    const quizId = document.getElementById("leaderboardQuizId").value;
+
+    fetch(`${API}/leaderboard/${quizId}`)
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("leaderboardResult").innerText =
+            JSON.stringify(data, null, 2);
+    });
+}
+
+</script>
+
+</body>
+</html>
